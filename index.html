@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>滚筒洗衣机模拟器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #667 0%, #445 50%, #334 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* ========== 洗衣机机身 ========== */
+        .washer {
+            width: 340px;
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 40%, #dee2e6 100%);
+            border-radius: 4px;
+            box-shadow: 
+                0 30px 60px rgba(0,0,0,0.4),
+                inset 0 1px 0 rgba(255,255,255,0.8);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 12px;
+        }
+
+        /* 顶部控制面板 */
+        .control-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px 12px;
+            gap: 8px;
+            border-bottom: 2px solid #ccc;
+            background: linear-gradient(180deg, #fff 0%, #f0f0f0 100%);
+        }
+
+        /* 左区：品牌+洗涤剂盒 */
+        .panel-left {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 80px;
+        }
+
+        .brand-logo {
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            letter-spacing: 1px;
+        }
+
+        .detergent-drawer {
+            width: 70px;
+            height: 24px;
+            background: linear-gradient(180deg, #e0e0e0, #c0c0c0);
+            border: 1px solid #aaa;
+            border-radius: 3px 3px 0 0;
+            position: relative;
+            cursor: pointer;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.5);
+        }
+
+        .detergent-drawer::after {
+            content: '';
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 3px;
+            background: #888;
+            border-radius: 2px;
+        }
+
+        .detergent-drawer:hover {
+            background: linear-gradient(180deg, #d0d0d0, #b0b0b0);
+        }
+
+        .detergent-drawer.open {
+            transform: translateY(5px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .drawer-label {
+            font-size: 8px;
+            color: #888;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        /* 中区：旋钮 */
+        .panel-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .knob-outer {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #e0e0e0, #bbb);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2), inset 0 1px 3px rgba(255,255,255,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .knob-inner {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #f0f0f0, #d0d0d0);
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.1), 0 1px 2px rgba(255,255,255,0.8);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .knob-inner::after {
+            content: '';
+            position: absolute;
+            width: 3px;
+            height: 18px;
+            background: linear-gradient(to bottom, #e74c3c, #c0392b);
+            top: 3px;
+            border-radius: 2px;
+            box-shadow: 0 0 3px rgba(231,76,60,0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .knob-program-name {
+            font-size: 9px;
+            color: #666;
+            margin-top: 2px;
+            text-align: center;
+            width: 70px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 右区：显示屏+按钮 */
+        .panel-right {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .display-screen {
+            width: 90px;
+            height: 40px;
+            background: #1a1a1a;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.5), 0 1px 2px rgba(255,255,255,0.3);
+            border: 1px solid #333;
+        }
+
+        .display-text {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+        }
+
+        .display-text.on {
+            color: #00ff88;
+            text-shadow: 0 0 5px rgba(0,255,136,0.5);
+        }
+
+        .display-text.wash-active {
+            color: #00ccff;
+            text-shadow: 0 0 5px rgba(0,204,255,0.5);
+        }
+
+        .display-text.rinse-active {
+            color: #ffdd00;
+            text-shadow: 0 0 5px rgba(255,221,0,0.5);
+        }
+
+        .display-text.spin-active {
+            color: #ff44aa;
+            text-shadow: 0 0 5px rgba(255,68,170,0.5);
+        }
+
+        .display-text.done {
+            color: #00ff88;
+            animation: blink 1s ease infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* 按钮行 */
+        .btn-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        .round-btn {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1px solid #999;
+            background: linear-gradient(145deg, #ddd, #bbb);
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2), inset 0 1px 1px rgba(255,255,255,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 8px;
+            color: #555;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .round-btn:active:not(:disabled) {
+            transform: scale(0.9);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .round-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .round-btn.on {
+            background: linear-gradient(145deg, #44ff88, #22cc66);
+            box-shadow: 0 0 8px rgba(68,255,136,0.4), inset 0 1px 1px rgba(255,255,255,0.5);
+        }
+
+        .round-btn.on::after {
+            content: '';
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.6);
+            top: 3px;
+            left: 3px;
+        }
+
+        .round-btn.btn-label {
+            font-size: 7px;
+            width: auto;
+            min-width: 22px;
+            height: 22px;
+            border-radius: 50%;
+        }
+
+        /* 正面机身区域 */
+        .washer-body {
+            position: relative;
+            padding: 20px 30px 30px;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* 小标签贴纸 */
+        .sticker {
+            position: absolute;
+            top: 25px;
+            left: 15px;
+            width: 50px;
+            height: 20px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border-radius: 2px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 8px;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        /* 洗衣机门 */
+        .door-outer {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #999, #777, #888);
+            box-shadow: 
+                0 5px 15px rgba(0,0,0,0.3),
+                inset 0 2px 8px rgba(255,255,255,0.3),
+                inset 0 -2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            transition: transform 0.5s ease;
+        }
+
+        .door-outer.open {
+            transform: perspective(500px) rotateY(-35deg);
+            transform-origin: left center;
+        }
+
+        /* 门把手（右侧） */
+        .door-handle {
+            position: absolute;
+            right: -14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 55px;
+            background: linear-gradient(180deg, #888, #666, #777);
+            border-radius: 3px 10px 10px 3px;
+            box-shadow: 
+                0 2px 6px rgba(0,0,0,0.3), 
+                inset 0 1px 2px rgba(255,255,255,0.2),
+                inset -2px 0 4px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .door-handle::before {
+            content: '';
+            position: absolute;
+            left: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 6px;
+            height: 30px;
+            background: linear-gradient(180deg, #555, #444);
+            border-radius: 2px;
+        }
+
+        /* 玻璃 */
+        .door-glass {
+            width: 190px;
+            height: 190px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(100,180,255,0.6), rgba(60,140,230,0.5));
+            box-shadow: 
+                inset 0 0 30px rgba(0,100,200,0.3),
+                inset 0 0 10px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(100,180,255,0.3);
+        }
+
+        .door-glass::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.4), transparent);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .door-glass::after {
+            content: '';
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(315deg, rgba(255,255,255,0.2), transparent);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* 滚筒 */
+        .drum {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle, #1a3a5c 0%, #0a2040 100%);
+        }
+
+        .drum-rotate {
+            animation: drumSpin 1.5s linear infinite;
+        }
+
+        .drum-rotate-fast {
+            animation: drumSpin 0.5s linear infinite;
+        }
+
+        @keyframes drumSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .drum-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .drum-holes {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+        }
+
+        .drum-hole {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: rgba(255,255,255,0.12);
+            border-radius: 50%;
+        }
+
+        .drum-lifter {
+            position: absolute;
+            width: 18px;
+            height: 60px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+            border-radius: 9px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .drum-lifter:nth-child(2) {
+            transform: translate(-50%, -50%) rotate(60deg);
+            transform-origin: center;
+        }
+
+        .drum-lifter:nth-child(3) {
+            transform: translate(-50%, -50%) rotate(120deg);
+            transform-origin: center;
+        }
+
+        .drum-lifter:nth-child(4) {
+            transform: translate(-50%, -50%) rotate(180deg);
+            transform-origin: center;
+        }
+
+        .drum-lifter:nth-child(5) {
+            transform: translate(-50%, -50%) rotate(240deg);
+            transform-origin: center;
+        }
+
+        .drum-lifter:nth-child(6) {
+            transform: translate(-50%, -50%) rotate(300deg);
+            transform-origin: center;
+        }
+
+        /* 衣物 */
+        .clothes {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+        }
+
+        .cloth {
+            position: absolute;
+            border-radius: 6px;
+            opacity: 0.85;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .cloth-1 { width: 35px; height: 25px; background: #ff6b6b; top: 50px; left: 65px; transform: rotate(15deg); }
+        .cloth-2 { width: 30px; height: 40px; background: #4ecdc4; top: 90px; left: 110px; transform: rotate(-20deg); }
+        .cloth-3 { width: 45px; height: 30px; background: #ffe66d; top: 120px; left: 55px; transform: rotate(35deg); }
+        .cloth-4 { width: 25px; height: 35px; background: #a8e6cf; top: 70px; left: 120px; transform: rotate(-10deg); }
+        .cloth-5 { width: 40px; height: 25px; background: #ff8b94; top: 100px; left: 95px; transform: rotate(25deg); }
+        .cloth-6 { width: 28px; height: 32px; background: #b4a7d6; top: 140px; left: 80px; transform: rotate(-15deg); }
+
+        .clothes.tumbling .cloth {
+            animation: tumble 1.5s ease-in-out infinite;
+        }
+
+        .clothes.tumbling-fast .cloth {
+            animation: tumble 0.5s ease-in-out infinite;
+        }
+
+        @keyframes tumble {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(4px, -4px) rotate(12deg); }
+            50% { transform: translate(-2px, 3px) rotate(-8deg); }
+            75% { transform: translate(1px, -2px) rotate(4deg); }
+        }
+
+        /* 水 */
+        .water {
+            position: absolute;
+            bottom: 0;
+            left: 0; right: 0;
+            background: linear-gradient(to top, rgba(0,150,255,0.4), rgba(0,180,255,0.2));
+            transition: height 1.5s ease;
+            border-radius: 0 0 50% 50%;
+            overflow: hidden;
+        }
+
+        .water-wave {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 15px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0,60 C150,120 350,0 600,60 C850,120 1050,0 1200,60 L1200,0 L0,0 Z' fill='rgba(255,255,255,0.3)'/%3E%3C/svg%3E") repeat-x;
+            background-size: 50% 100%;
+            animation: wave 3s linear infinite;
+        }
+
+        @keyframes wave {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* 泡沫 */
+        .bubbles {
+            position: absolute;
+            width: 100%; height: 100%;
+            top: 0; left: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bubble {
+            position: absolute;
+            background: rgba(255,255,255,0.5);
+            border-radius: 50%;
+            animation: bubbleRise 2s ease-in infinite;
+            opacity: 0;
+        }
+
+        @keyframes bubbleRise {
+            0% { opacity: 0; transform: translateY(0) scale(0.5); }
+            20% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-80px) scale(1.2); }
+        }
+
+        /* 蒸汽 */
+        .steam {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 60px;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .steam.active { opacity: 1; }
+
+        .steam-particle {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: rgba(255,255,255,0.25);
+            border-radius: 50%;
+            animation: steamFloat 2.5s ease-in infinite;
+        }
+
+        @keyframes steamFloat {
+            0% { opacity: 0; transform: translateY(0) scale(1); }
+            30% { opacity: 0.5; }
+            100% { opacity: 0; transform: translateY(-60px) scale(1.8); }
+        }
+
+        /* 振动 */
+        .vibrating {
+            animation: vibrate 0.1s ease-in-out infinite;
+        }
+
+        @keyframes vibrate {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(0.5px, 0.5px); }
+            50% { transform: translate(-0.5px, -0.5px); }
+            75% { transform: translate(0.5px, -0.5px); }
+        }
+
+        /* 底部过滤器盖 */
+        .bottom-panel {
+            display: flex;
+            justify-content: flex-end;
+            padding: 0 20px 0 0;
+            margin-top: 10px;
+        }
+
+        .filter-cover {
+            width: 50px;
+            height: 40px;
+            background: linear-gradient(145deg, #e0e0e0, #c0c0c0);
+            border-radius: 3px;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.5), inset 0 -1px 2px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.1);
+            border: 1px solid #bbb;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .filter-cover::after {
+            content: '';
+            width: 20px;
+            height: 3px;
+            background: #999;
+            border-radius: 2px;
+        }
+
+        .filter-cover:hover {
+            background: linear-gradient(145deg, #d0d0d0, #b0b0b0);
+        }
+
+        /* 底部脚 */
+        .washer-feet {
+            display: flex;
+            justify-content: center;
+            gap: 80px;
+            padding: 8px 0 0;
+        }
+
+        .foot {
+            width: 30px;
+            height: 10px;
+            background: linear-gradient(180deg, #555, #333);
+            border-radius: 3px 3px 0 0;
+        }
+
+        /* ========== 右侧信息面板 ========== */
+        .info-panel {
+            width: 260px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .info-panel h2 {
+            color: #00ffcc;
+            font-size: 18px;
+            margin-bottom: 12px;
+            text-align: center;
+            text-shadow: 0 0 8px rgba(0,255,204,0.3);
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            color: #ddd;
+            font-size: 13px;
+        }
+
+        .info-item:last-child { border-bottom: none; }
+
+        .info-label { color: #999; }
+        .info-value { color: #00ffcc; font-weight: bold; }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 3px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffcc, #00a8ff);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        .log-area {
+            margin-top: 12px;
+            padding: 8px;
+            background: rgba(0,0,0,0.25);
+            border-radius: 6px;
+            height: 100px;
+            overflow-y: auto;
+            font-size: 11px;
+            color: #aaa;
+            line-height: 1.5;
+        }
+
+        .log-area::-webkit-scrollbar { width: 5px; }
+        .log-area::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 3px; }
+        .log-area::-webkit-scrollbar-thumb { background: rgba(0,255,204,0.25); border-radius: 3px; }
+
+        .log-entry { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+        .log-entry:last-child { border-bottom: none; }
+        .log-time { color: #666; font-size: 9px; }
+
+        /* 完成动画 */
+        .finish-animation {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            color: #00ffcc;
+            text-shadow: 0 0 20px rgba(0,255,204,0.5);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .finish-animation.show {
+            animation: finishPop 1.2s ease-out forwards;
+        }
+
+        @keyframes finishPop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .container { flex-direction: column; }
+            .washer { width: 300px; }
+            .door-outer { width: 190px; height: 190px; }
+            .door-glass { width: 165px; height: 165px; }
+            .info-panel { width: 300px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 洗衣机主体 -->
+        <div class="washer" id="washer">
+            <!-- 顶部控制面板 -->
+            <div class="control-panel">
+                <!-- 左：品牌+洗涤剂盒 -->
+                <div class="panel-left">
+                    <div class="brand-logo">KIMI</div>
+                    <div class="detergent-drawer" id="detergentDrawer" onclick="toggleDrawer()"></div>
+                    <div class="drawer-label">洗涤剂</div>
+                </div>
+
+                <!-- 中：旋钮 -->
+                <div class="panel-center">
+                    <div class="knob-outer" id="knobOuter" onclick="rotateKnob()">
+                        <div class="knob-inner" id="knobInner"></div>
+                    </div>
+                    <div class="knob-program-name" id="knobProgramName">请选择程序</div>
+                </div>
+
+                <!-- 右：显示屏+按钮 -->
+                <div class="panel-right">
+                    <div class="display-screen">
+                        <div class="display-text" id="displayText">--:--</div>
+                    </div>
+                    <div class="btn-row">
+                        <div class="round-btn btn-label" id="powerBtn" onclick="togglePower()" title="电源">⏻</div>
+                        <div class="round-btn btn-label" id="startBtn" onclick="startWash()" title="开始" disabled>▶</div>
+                        <div class="round-btn btn-label" id="stopBtn" onclick="stopWash()" title="停止" disabled>■</div>
+                        <div class="round-btn btn-label" id="doorBtn" onclick="toggleDoor()" title="开门" disabled>🚪</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 机身主体 -->
+            <div class="washer-body">
+                <!-- 标签贴纸 -->
+                <div class="sticker">A+++</div>
+
+                <!-- 洗衣机门 -->
+                <div class="door-outer" id="doorOuter">
+                    <div class="door-handle" id="doorHandle"></div>
+                    <div class="door-glass" id="doorGlass">
+                        <div class="drum" id="drum">
+                            <div class="drum-inner" id="drumInner">
+                                <div class="drum-holes" id="drumHoles"></div>
+                                <div class="clothes" id="clothes">
+                                    <div class="cloth cloth-1"></div>
+                                    <div class="cloth cloth-2"></div>
+                                    <div class="cloth cloth-3"></div>
+                                    <div class="cloth cloth-4"></div>
+                                    <div class="cloth cloth-5"></div>
+                                    <div class="cloth cloth-6"></div>
+                                </div>
+                                <div class="water" id="water" style="height: 0%;">
+                                    <div class="water-wave"></div>
+                                </div>
+                                <div class="bubbles" id="bubbles"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="steam" id="steam">
+                    <div class="steam-particle" style="left: 20%; animation-delay: 0s;"></div>
+                    <div class="steam-particle" style="left: 50%; animation-delay: 0.5s;"></div>
+                    <div class="steam-particle" style="left: 80%; animation-delay: 1s;"></div>
+                </div>
+            </div>
+
+            <!-- 底部过滤器 -->
+            <div class="bottom-panel">
+                <div class="filter-cover" title="过滤器" onclick="toggleFilter()"></div>
+            </div>
+
+            <!-- 底部脚 -->
+            <div class="washer-feet">
+                <div class="foot"></div>
+                <div class="foot"></div>
+            </div>
+        </div>
+
+        <!-- 右侧信息面板 -->
+        <div class="info-panel">
+            <h2>🧺 洗衣状态</h2>
+            <div class="info-item">
+                <span class="info-label">当前状态</span>
+                <span class="info-value" id="currentStatus">已关机</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">剩余时间</span>
+                <span class="info-value" id="remainingTime">--:--</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">当前阶段</span>
+                <span class="info-value" id="currentPhase">--</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">水温</span>
+                <span class="info-value" id="waterTemp">--°C</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">转速</span>
+                <span class="info-value" id="currentSpin">-- rpm</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="log-area" id="logArea">
+                <div class="log-entry">
+                    <span class="log-time">系统</span> 请按电源键开机
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 完成动画 -->
+    <div class="finish-animation" id="finishAnimation">✨ 洗涤完成!</div>
+
+    <script>
+        // ========== 状态变量 ==========
+        let isPowerOn = false;
+        let isRunning = false;
+        let isPaused = false;
+        let isDoorOpen = false;
+        let currentProgram = null;
+        let currentTemp = 40;
+        let currentSpin = 1000;
+        let remainingTime = 0;
+        let totalTime = 0;
+        let timerInterval = null;
+        let phaseInterval = null;
+        let currentPhase = '';
+        let phases = [];
+        let currentPhaseIndex = 0;
+        let programIndex = 0;
+
+        // 程序列表
+        const programList = [
+            { key: 'standard', name: '标准洗', time: 45, temp: 40, spin: 1000, phases: ['wash', 'rinse', 'spin'] },
+            { key: 'quick',    name: '快速洗', time: 15, temp: 30, spin: 800,  phases: ['wash', 'spin'] },
+            { key: 'delicate', name: '轻柔洗', time: 30, temp: 30, spin: 600,  phases: ['wash', 'rinse', 'spin'] },
+            { key: 'heavy',    name: '强力洗', time: 60, temp: 60, spin: 1200, phases: ['wash', 'wash', 'rinse', 'rinse', 'spin'] },
+            { key: 'rinse',    name: '漂洗+脱水', time: 20, temp: 0, spin: 1000, phases: ['rinse', 'spin'] },
+            { key: 'spin',     name: '单脱水', time: 10, temp: 0, spin: 1200, phases: ['spin'] },
+        ];
+
+        // 温度选项
+        const tempOptions = [0, 20, 30, 40, 60, 90];
+        let tempIndex = 2;
+
+        // 转速选项
+        const spinOptions = [400, 600, 800, 1000, 1200, 1400];
+        let spinIndex = 3;
+
+        // 旋钮旋转角度
+        let knobRotation = 0;
+
+        // ========== 初始化 ==========
+        function initDrumHoles() {
+            const drumHoles = document.getElementById('drumHoles');
+            for (let i = 0; i < 60; i++) {
+                const angle = (i / 60) * Math.PI * 2;
+                const r = 70 + Math.random() * 40;
+                const x = 50 + (Math.cos(angle) * r / 190 * 50);
+                const y = 50 + (Math.sin(angle) * r / 190 * 50);
+                const hole = document.createElement('div');
+                hole.className = 'drum-hole';
+                hole.style.left = x + '%';
+                hole.style.top = y + '%';
+                drumHoles.appendChild(hole);
+            }
+            // 添加滚筒提升筋
+            for (let i = 0; i < 6; i++) {
+                const lifter = document.createElement('div');
+                lifter.className = 'drum-lifter';
+                drumHoles.appendChild(lifter);
+            }
+        }
+        initDrumHoles();
+
+        // ========== 日志 ==========
+        function addLog(msg) {
+            const logArea = document.getElementById('logArea');
+            const now = new Date();
+            const t = now.getHours().toString().padStart(2, '0') + ':' +
+                      now.getMinutes().toString().padStart(2, '0') + ':' +
+                      now.getSeconds().toString().padStart(2, '0');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-time">${t}</span> ${msg}`;
+            logArea.insertBefore(entry, logArea.firstChild);
+            if (logArea.children.length > 20) logArea.removeChild(logArea.lastChild);
+        }
+
+        // ========== 电源开关 ==========
+        function togglePower() {
+            isPowerOn = !isPowerOn;
+            const powerBtn = document.getElementById('powerBtn');
+            const displayText = document.getElementById('displayText');
+            const startBtn = document.getElementById('startBtn');
+            const doorBtn = document.getElementById('doorBtn');
+            const knobProgramName = document.getElementById('knobProgramName');
+
+            if (isPowerOn) {
+                powerBtn.classList.add('on');
+                displayText.classList.add('on');
+                startBtn.disabled = false;
+                doorBtn.disabled = false;
+                // 默认选择第一个程序
+                if (!currentProgram) {
+                    selectProgram(0);
+                } else {
+                    updateDisplay();
+                }
+                addLog('电源开启，请选择程序');
+                document.getElementById('currentStatus').textContent = '待机中';
+            } else {
+                stopWash();
+                powerBtn.classList.remove('on');
+                displayText.classList.remove('on', 'wash-active', 'rinse-active', 'spin-active', 'done');
+                startBtn.disabled = true;
+                doorBtn.disabled = true;
+                document.getElementById('stopBtn').disabled = true;
+                displayText.textContent = '--:--';
+                knobProgramName.textContent = '请选择程序';
+                document.getElementById('currentStatus').textContent = '已关机';
+                document.getElementById('remainingTime').textContent = '--:--';
+                document.getElementById('currentPhase').textContent = '--';
+                document.getElementById('waterTemp').textContent = '--°C';
+                document.getElementById('currentSpin').textContent = '-- rpm';
+                document.getElementById('progressFill').style.width = '0%';
+                currentProgram = null;
+                addLog('电源已关闭');
+            }
+        }
+
+        // ========== 选择程序（旋钮） ==========
+        function rotateKnob() {
+            if (!isPowerOn || isRunning) return;
+            programIndex = (programIndex + 1) % programList.length;
+            selectProgram(programIndex);
+        }
+
+        function selectProgram(index) {
+            programIndex = index;
+            currentProgram = programList[index];
+            currentTemp = currentProgram.temp;
+            currentSpin = currentProgram.spin;
+            tempIndex = tempOptions.indexOf(currentTemp);
+            spinIndex = spinOptions.indexOf(currentSpin);
+            if (tempIndex === -1) tempIndex = 0;
+            if (spinIndex === -1) spinIndex = 0;
+
+            document.getElementById('knobProgramName').textContent = currentProgram.name;
+            updateDisplay();
+            addLog(`已选择: ${currentProgram.name}`);
+
+            // 旋钮旋转效果
+            knobRotation = (index * 60) + 360;
+            document.getElementById('knobInner').style.transform = `rotate(${knobRotation}deg)`;
+        }
+
+        // ========== 更新显示 ==========
+        function updateDisplay() {
+            if (!isPowerOn || !currentProgram) return;
+            document.getElementById('displayText').textContent = formatTime(remainingTime || currentProgram.time);
+            document.getElementById('waterTemp').textContent = currentTemp > 0 ? currentTemp + '°C' : '冷水';
+            document.getElementById('currentSpin').textContent = currentSpin + ' rpm';
+        }
+
+        function formatTime(minutes) {
+            if (minutes <= 0) return '00:00';
+            const hrs = Math.floor(minutes / 60);
+            const mins = Math.floor(minutes % 60);
+            if (hrs > 0) {
+                return hrs.toString().padStart(2, '0') + ':' + mins.toString().padStart(2, '0');
+            }
+            return mins.toString().padStart(2, '0') + ':00';
+        }
+
+        // ========== 开关门 ==========
+        function toggleDoor() {
+            if (!isPowerOn) return;
+            if (isRunning) {
+                addLog('运行中，门锁已锁定');
+                return;
+            }
+            isDoorOpen = !isDoorOpen;
+            const doorOuter = document.getElementById('doorOuter');
+            if (isDoorOpen) {
+                doorOuter.classList.add('open');
+                addLog('门已打开');
+            } else {
+                doorOuter.classList.remove('open');
+                addLog('门已关闭');
+            }
+        }
+
+        // ========== 开始洗涤 ==========
+        function startWash() {
+            if (!isPowerOn || isRunning || isDoorOpen || !currentProgram) {
+                if (isDoorOpen) addLog('请先关闭门');
+                return;
+            }
+            isRunning = true;
+            isPaused = false;
+
+            const startBtn = document.getElementById('startBtn');
+            startBtn.innerHTML = '⏸';
+            startBtn.onclick = pauseWash;
+            document.getElementById('stopBtn').disabled = false;
+
+            totalTime = currentProgram.time;
+            remainingTime = totalTime;
+            phases = [...currentProgram.phases];
+            currentPhaseIndex = 0;
+
+            addLog(`开始${currentProgram.name}，约${totalTime}分钟`);
+            document.getElementById('currentStatus').textContent = '运行中';
+
+            runPhase();
+            startTimer();
+        }
+
+        // ========== 暂停 ==========
+        function pauseWash() {
+            if (!isRunning) return;
+            isPaused = !isPaused;
+            const startBtn = document.getElementById('startBtn');
+            if (isPaused) {
+                startBtn.innerHTML = '▶';
+                document.getElementById('currentStatus').textContent = '已暂停';
+                addLog('程序已暂停');
+                clearInterval(timerInterval);
+                clearTimeout(phaseInterval);
+                stopAnimations();
+            } else {
+                startBtn.innerHTML = '⏸';
+                document.getElementById('currentStatus').textContent = '运行中';
+                addLog('程序继续');
+                startTimer();
+                runPhase();
+            }
+        }
+
+        // ========== 停止 ==========
+        function stopWash() {
+            if (!isPowerOn) return;
+            isRunning = false;
+            isPaused = false;
+            clearInterval(timerInterval);
+            clearTimeout(phaseInterval);
+            stopAnimations();
+
+            const startBtn = document.getElementById('startBtn');
+            startBtn.innerHTML = '▶';
+            startBtn.onclick = startWash;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('doorBtn').disabled = false;
+            document.getElementById('currentStatus').textContent = '已停止';
+            document.getElementById('remainingTime').textContent = '--:--';
+            document.getElementById('currentPhase').textContent = '--';
+            document.getElementById('waterTemp').textContent = '--°C';
+            document.getElementById('currentSpin').textContent = '-- rpm';
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('water').style.height = '0%';
+            document.getElementById('displayText').classList.remove('wash-active', 'rinse-active', 'spin-active', 'done');
+            document.getElementById('displayText').classList.add('on');
+
+            remainingTime = 0;
+            addLog('程序已停止');
+            updateDisplay();
+        }
+
+        // ========== 运行阶段 ==========
+        function runPhase() {
+            if (!isRunning || isPaused) return;
+            if (currentPhaseIndex >= phases.length) {
+                finishWash();
+                return;
+            }
+
+            currentPhase = phases[currentPhaseIndex];
+            const phaseMap = {
+                wash:  { name: '洗涤', color: 'wash-active',  water: '40%', temp: currentTemp, spin: '--' },
+                rinse: { name: '漂洗', color: 'rinse-active', water: '50%', temp: '常温',    spin: '--' },
+                spin:  { name: '脱水', color: 'spin-active',  water: '0%',  temp: '--',     spin: currentSpin }
+            };
+            const p = phaseMap[currentPhase];
+
+            document.getElementById('displayText').className = 'display-text ' + p.color;
+            document.getElementById('currentPhase').textContent = p.name;
+            addLog(`进入${p.name}阶段`);
+
+            stopAnimations();
+            const drumInner = document.getElementById('drumInner');
+            const clothes = document.getElementById('clothes');
+            const water = document.getElementById('water');
+            const washer = document.getElementById('washer');
+
+            water.style.height = p.water;
+            document.getElementById('waterTemp').textContent = p.temp + (p.temp === '--' ? '' : '°C');
+            document.getElementById('currentSpin').textContent = p.spin === '--' ? '-- rpm' : p.spin + ' rpm';
+
+            if (currentPhase === 'wash') {
+                drumInner.classList.add('drum-rotate');
+                clothes.classList.add('tumbling');
+                createBubbles();
+            } else if (currentPhase === 'rinse') {
+                drumInner.classList.add('drum-rotate');
+                clothes.classList.add('tumbling');
+                createBubbles();
+            } else if (currentPhase === 'spin') {
+                drumInner.classList.add('drum-rotate-fast');
+                clothes.classList.add('tumbling-fast');
+                washer.classList.add('vibrating');
+            }
+
+            const phaseTime = (totalTime / phases.length) * 60 * 1000;
+            phaseInterval = setTimeout(() => {
+                if (isRunning && !isPaused) {
+                    currentPhaseIndex++;
+                    runPhase();
+                }
+            }, phaseTime);
+        }
+
+        // ========== 计时器 ==========
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (!isRunning || isPaused) return;
+                remainingTime -= 0.1;
+                if (remainingTime <= 0) {
+                    remainingTime = 0;
+                    finishWash();
+                }
+                document.getElementById('displayText').textContent = formatTime(remainingTime);
+                document.getElementById('remainingTime').textContent = formatTime(remainingTime);
+                const progress = ((totalTime - remainingTime) / totalTime) * 100;
+                document.getElementById('progressFill').style.width = progress + '%';
+            }, 6000);
+        }
+
+        // ========== 动画控制 ==========
+        function stopAnimations() {
+            document.getElementById('drumInner').classList.remove('drum-rotate', 'drum-rotate-fast');
+            document.getElementById('clothes').classList.remove('tumbling', 'tumbling-fast');
+            document.getElementById('washer').classList.remove('vibrating');
+            document.getElementById('steam').classList.remove('active');
+            document.getElementById('bubbles').innerHTML = '';
+        }
+
+        function createBubbles() {
+            const bubbles = document.getElementById('bubbles');
+            bubbles.innerHTML = '';
+            for (let i = 0; i < 12; i++) {
+                const b = document.createElement('div');
+                b.className = 'bubble';
+                b.style.width = (4 + Math.random() * 12) + 'px';
+                b.style.height = b.style.width;
+                b.style.left = (20 + Math.random() * 60) + '%';
+                b.style.bottom = (10 + Math.random() * 30) + '%';
+                b.style.animationDelay = (Math.random() * 2) + 's';
+                b.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+                bubbles.appendChild(b);
+            }
+        }
+
+        // ========== 完成 ==========
+        function finishWash() {
+            isRunning = false;
+            isPaused = false;
+            clearInterval(timerInterval);
+            clearTimeout(phaseInterval);
+            stopAnimations();
+
+            document.getElementById('displayText').className = 'display-text done';
+            document.getElementById('steam').classList.add('active');
+            document.getElementById('currentStatus').textContent = '已完成';
+            document.getElementById('currentPhase').textContent = '完成';
+            document.getElementById('progressFill').style.width = '100%';
+            document.getElementById('displayText').textContent = '00:00';
+            document.getElementById('remainingTime').textContent = '00:00';
+            document.getElementById('currentSpin').textContent = '0 rpm';
+
+            document.getElementById('startBtn').innerHTML = '▶';
+            document.getElementById('startBtn').onclick = startWash;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('doorBtn').disabled = false;
+
+            addLog('洗涤完成！');
+
+            const finishAnim = document.getElementById('finishAnimation');
+            finishAnim.classList.add('show');
+            setTimeout(() => finishAnim.classList.remove('show'), 2000);
+
+            setTimeout(() => {
+                document.getElementById('displayText').className = 'display-text on';
+                document.getElementById('steam').classList.remove('active');
+                document.getElementById('currentStatus').textContent = '待机中';
+                document.getElementById('currentPhase').textContent = '--';
+                document.getElementById('progressFill').style.width = '0%';
+                updateDisplay();
+            }, 5000);
+        }
+
+        // ========== 其他交互 ==========
+        function toggleDrawer() {
+            const drawer = document.getElementById('detergentDrawer');
+            drawer.classList.toggle('open');
+            if (drawer.classList.contains('open')) {
+                addLog('洗涤剂盒已打开');
+            } else {
+                addLog('洗涤剂盒已关闭');
+            }
+        }
+
+        function toggleFilter() {
+            addLog('过滤器盖板已打开（演示）');
+        }
+
+        // 初始
+        updateDisplay();
+    </script>
+</body>
+</html>
